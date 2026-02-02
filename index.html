@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Event Photo Branding Tool</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            color: #333;
+        }
+
+        .container {
+            max-width: 800px;
+            width: 100%;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.2em;
+            margin-bottom: 10px;
+        }
+
+        .upload-area {
+            padding: 40px;
+            text-align: center;
+            border-bottom: 1px solid #eee;
+            background: #f8f9ff;
+        }
+
+        .upload-zone {
+            border: 3px dashed #4facfe;
+            border-radius: 15px;
+            padding: 50px 20px;
+            margin: 20px 0;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background: white;
+        }
+
+        .upload-zone:hover {
+            border-color: #00f2fe;
+            background: #f0faff;
+        }
+
+        .upload-zone.dragover {
+            border-color: #00f2fe;
+            background: #e3f8ff;
+            transform: scale(1.02);
+        }
+
+        .upload-icon {
+            font-size: 4em;
+            color: #4facfe;
+            margin-bottom: 20px;
+        }
+
+        .canvas-container {
+            position: relative;
+            display: none;
+            margin: 20px auto;
+            max-width: 100%;
+            max-height: 60vh;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+
+        #canvas {
+            display: block;
+            max-width: 100%;
+            max-height: 60vh;
+            cursor: crosshair;
+        }
+
+        .logo {
+            position: absolute;
+            width: 15%;
+            height: auto;
+            cursor: move;
+            user-select: none;
+            pointer-events: auto;
+            border: 2px solid rgba(255,255,255,0.8);
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+            transition: transform 0.1s ease;
+        }
+
+        .logo:active, .logo.dragging {
+            transform: scale(1.1);
+            border-color: #00f2fe;
+            box-shadow: 0 6px 20px rgba(0,242,254,0.5);
+        }
+
+        .controls {
+            padding: 30px 40px;
+            background: #f8f9ff;
+            border-top: 1px solid #eee;
+        }
+
+        .caption-section {
+            margin-bottom: 25px;
+        }
+
+        .caption-label {
+            display: block;
+            margin-bottom: 10px;
+            font-weight: 600;
+            color: #444;
+        }
+
+        #captionInput {
+            width: 100%;
+            padding: 15px;
+            border: 2px solid #e1e5e9;
+            border-radius: 10px;
+            font-size: 16px;
+            resize: vertical;
+            min-height: 80px;
+            transition: border-color 0.3s ease;
+        }
+
+        #captionInput:focus {
+            outline: none;
+            border-color: #4facfe;
+            box-shadow: 0 0 0 3px rgba(79,172,254,0.1);
+        }
+
+        .caption-preview {
+            margin-top: 15px;
+            padding: 20px;
+            background: white;
+            border-radius: 10px;
+            border-left: 4px solid #4facfe;
+            font-size: 16px;
+            line-height: 1.5;
+            display: none;
+        }
+
+        .action-buttons {
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            flex: 1;
+            min-width: 140px;
+            padding: 15px 25px;
+            border: none;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(79,172,254,0.4);
+        }
+
+        .btn-secondary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-secondary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(102,126,234,0.4);
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none !important;
+        }
+
+        @media (max-width: 768px) {
+            body {
+                padding: 10px;
+            }
+
+            .header h1 {
+                font-size: 1.8em;
+            }
+
+            .upload-area, .controls {
+                padding: 25px;
+            }
+
+            .action-buttons {
+                flex-direction: column;
+            }
+
+            .btn {
+                min-width: auto;
+            }
+        }
+
+        .hidden {
+            display: none !important;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📸 Event Photo Brander</h1>
+            <p>Upload your photo, drag the logo, add caption, and share!</p>
+        </div>
+
+        <div class="upload-area">
+            <div class="upload-zone" id="uploadZone">
+                <div class="upload-icon">📁</div>
+                <p><strong>Click to upload photo</strong><br>
+                or drag & drop your image here</p>
+                <input type="file" id="fileInput" accept="image/*" class="hidden">
+            </div>
+        </div>
+
+        <div class="canvas-container" id="canvasContainer">
+            <canvas id="canvas"></canvas>
+            <img id="logo" class="logo" src="he5logo.png" alt="HE5 Logo" draggable="false">
+        </div>
+
+        <div class="controls">
+            <div class="caption-section">
+                <label class="caption-label" for="captionInput">Event Caption</label>
+                <textarea id="captionInput" placeholder="Describe your event... (e.g., Amazing team outing at Coimbatore! 🎉)"></textarea>
+                <div id="captionPreview" class="caption-preview"></div>
+            </div>
+
+            <div class="action-buttons">
+                <button id="downloadBtn" class="btn btn-primary hidden">
+                    ⬇️ Download Image
+                </button>
+                <button id="shareBtn" class="btn btn-secondary hidden">
+                    📤 Share Event
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        class EventPhotoBrander {
+            constructor() {
+                this.canvas = document.getElementById('canvas');
+                this.ctx = this.canvas.getContext('2d');
+                this.canvasContainer = document.getElementById('canvasContainer');
+                this.logo = document.getElementById('logo');
+                this.uploadZone = document.getElementById('uploadZone');
+                this.fileInput = document.getElementById('fileInput');
+                this.captionInput = document.getElementById('captionInput');
+                this.captionPreview = document.getElementById('captionPreview');
+                this.downloadBtn = document.getElementById('downloadBtn');
+                this.shareBtn = document.getElementById('shareBtn');
+
+                this.image = null;
+                this.logoImg = null;
+                this.isDragging = false;
+                this.dragOffset = { x: 0, y: 0 };
+                this.logoPos = { x: 0, y: 0 };
+                this.logoScale = 0.15;
+
+                this.init();
+            }
+
+            init() {
+                this.setupEventListeners();
+                this.loadLogo();
+                this.updateCaptionPreview();
+            }
+
+            setupEventListeners() {
+                // Upload handling
+                this.uploadZone.addEventListener('click', () => this.fileInput.click());
+                this.fileInput.addEventListener('change', (e) => this.handleImageUpload(e));
+                
+                ['dragover', 'dragenter'].forEach(event => {
+                    this.uploadZone.addEventListener(event, this.handleDragOver.bind(this));
+                });
+                
+                ['dragleave', 'dragend', 'drop'].forEach(event => {
+                    this.uploadZone.addEventListener(event, this.handleDragLeave.bind(this));
+                });
+                
+                this.uploadZone.addEventListener('drop', (e) => this.handleDrop(e));
+
+                // Caption preview
+                this.captionInput.addEventListener('input', () => this.updateCaptionPreview());
+
+                // Buttons
+                this.downloadBtn.addEventListener('click', () => this.downloadImage());
+                this.shareBtn.addEventListener('click', () => this.shareImage());
+
+                // Canvas resize observer
+                this.resizeObserver = new ResizeObserver(() => {
+                    if (this.image) this.resizeCanvas();
+                });
+                this.resizeObserver.observe(this.canvasContainer);
+
+                // Drag events
+                this.setupDragEvents();
+            }
+
+            loadLogo() {
+                this.logoImg = new Image();
+                this.logoImg.src = 'he5logo.png';
+                this.logoImg.onload = () => {
+                    console.log('Logo loaded successfully');
+                };
+                this.logoImg.onerror = () => {
+                    console.error('Failed to load he5logo.png. Please ensure the file exists.');
+                };
+            }
+
+            handleDragOver(e) {
+                e.preventDefault();
+                e.stopPropagation();
+                this.uploadZone.classList.add('dragover');
+            }
+
+            handleDragLeave(e) {
+                e.preventDefault();
+                e.stopPropagation();
+                this.uploadZone.classList.remove('dragover');
+            }
+
+            handleDrop(e) {
+                e.preventDefault();
+                e.stopPropagation();
+                this.uploadZone.classList.remove('dragover');
+                const files = e.dataTransfer.files;
+                if (files.length > 0) {
+                    this.loadImage(files[0]);
+                }
+            }
+
+            handleImageUpload(e) {
+                const file = e.target.files[0];
+                if (file) {
+                    this.loadImage(file);
+                }
+            }
+
+            loadImage(file) {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    this.image = new Image();
+                    this.image.onload = () => {
+                        this.setupCanvas();
+                        this.canvasContainer.style.display = 'block';
+                        this.downloadBtn.classList.remove('hidden');
+                        this.shareBtn.classList.remove('hidden');
+                        this.captionInput.focus();
+                    };
+                    this.image.src = e.target.result;
+                };
+                reader.readAsDataURL(file);
+            }
+
+            setupCanvas() {
+                const containerRect = this.canvasContainer.getBoundingClientRect();
+                const maxWidth = containerRect.width;
+                const maxHeight = containerRect.height * 0.9;
+
+                let { width, height } = this.image;
+
+                // Scale to fit container while maintaining aspect ratio
+                const scale = Math.min(maxWidth / width, maxHeight / height, 1);
+                this.canvas.width = width * scale;
+                this.canvas.height = height * scale;
+
+                this.canvas.style.width = this.canvas.width + 'px';
+                this.canvas.style.height = this.canvas.height + 'px';
+
+                // Reset logo position to top-left
+                this.logoPos = { x: 20 / scale, y: 20 / scale };
+                this.updateLogoPosition();
+
+                this.redraw();
+            }
+
+            resizeCanvas() {
+                if (!this.image) return;
+                this.setupCanvas();
+            }
+
+            setupDragEvents() {
+                const events = {
+                    mouse: {
+                        start: 'mousedown',
+                        move: 'mousemove',
+                        end: 'mouseup'
+                    },
+                    touch: {
+                        start: 'touchstart',
+                        move: 'touchmove',
+                        end: 'touchend'
+                    }
+                };
+
+                // Mouse events
+                this.logo.addEventListener(events.mouse.start, (e) => this.startDrag(e));
+                document.addEventListener(events.mouse.move, (e) => this.drag(e));
+                document.addEventListener(events.mouse.end, () => this.endDrag());
+
+                // Touch events
+                this.logo.addEventListener(events.touch.start, (e) => this.startDrag(e.touches[0]));
+                document.addEventListener(events.touch.move, (e) => this.drag(e.touches[0]));
+                document.addEventListener(events.touch.end, () => this.endDrag());
+            }
+
+            startDrag(e) {
+                e.preventDefault();
+                this.isDragging = true;
+
+                const rect = this.canvas.getBoundingClientRect();
+                const scaleX = this.canvas.width / rect.width;
+                const scaleY = this.canvas.height / rect.height;
+
+                this.dragOffset.x = (e.clientX - rect.left) * scaleX - this.logoPos.x;
+                this.dragOffset.y = (e.clientY - rect.top) * scaleY - this.logoPos.y;
+
+                this.logo.classList.add('dragging');
+            }
+
+            drag(e) {
+                if (!this.isDragging || !this.image) return;
+
+                e.preventDefault();
+
+                const rect = this.canvas.getBoundingClientRect();
+                const scaleX = this.canvas.width / rect.width;
+                const scaleY = this.canvas.height / rect.height;
+
+                this.logoPos.x = (e.clientX - rect.left) * scaleX - this.dragOffset.x;
+                this.logoPos.y = (e.clientY - rect.top) * scaleY - this.dragOffset.y;
+
+                this.constrainLogo();
+                this.updateLogoPosition();
+                this.redraw();
+            }
+
+            endDrag() {
+                this.isDragging = false;
+                this.logo.classList.remove('dragging');
+            }
+
+            constrainLogo() {
+                const logoSize = this.image.width * this.logoScale;
+                this.logoPos.x = Math.max(0, Math.min(this.logoPos.x, this.image.width - logoSize));
+                this.logoPos.y = Math.max(0, Math.min(this.logoPos.y, this.image.height - logoSize));
+            }
+
+            updateLogoPosition() {
+                const rect = this.canvas.getBoundingClientRect();
+                const scaleX = rect.width / this.canvas.width;
+                const scaleY = rect.height / this.canvas.height;
+
+                const logoSize = this.image.width * this.logoScale * scaleX;
+                this.logo.style.left = (this.logoPos.x * scaleX) + 'px';
+                this.logo.style.top = (this.logoPos.y * scaleY) + 'px';
+                this.logo.style.width = logoSize + 'px';
+            }
+
+            redraw() {
+                this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+                this.ctx.drawImage(this.image, 0, 0, this.canvas.width, this.canvas.height);
+
+                if (this.logoImg.complete) {
+                    const logoSize = this.canvas.width * this.logoScale;
+                    this.ctx.drawImage(
+                        this.logoImg,
+                        this.logoPos.x,
+                        this.logoPos.y,
+                        logoSize,
+                        logoSize * (this.logoImg.height / this.logoImg.width)
+                    );
+                }
+            }
+
+            updateCaptionPreview() {
+                const caption = this.captionInput.value.trim();
+                if (caption) {
+                    const hashtags = ' #he5solutions #itconsulting #remodeling';
+                    this.captionPreview.textContent = caption + hashtags;
+                    this.captionPreview.style.display = 'block';
+                } else {
+                    this.captionPreview.style.display = 'none';
+                }
+            }
+
+            downloadImage() {
+                this.canvas.toBlob((blob) => {
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = `branded-event-${Date.now()}.png`;
+                    document.body.appendChild(a);
+                    a.click();
+                    document.body.removeChild(a);
+                    URL.revokeObjectURL(url);
+                }, 'image/png');
+            }
+
+            async shareImage() {
+                const caption = this.captionInput.value.trim();
+                const hashtags = caption ? ' #he5solutions #itconsulting #remodeling' : '#he5solutions #itconsulting #remodeling';
+                const fullCaption = caption + hashtags;
+
+                if (navigator.share && navigator.canShare) {
+                    try {
+                        const blob = await new Promise(resolve => this.canvas.toBlob(resolve));
+                        const file = new File([blob], 'branded-event.png', { type: 'image/png' });
+                        
+                        if (navigator.canShare({ files: [file], text: fullCaption })) {
+                            await navigator.share({
+                                files: [file],
+                                text: fullCaption,
+                                title: 'Event Photo'
+                            });
+                            return;
+                        }
+                    } catch (err) {
+                        console.log('Share failed:', err);
+                    }
+                }
+
+                // Fallback: download + copy text
+                this.copyToClipboard(fullCaption);
+                this.downloadImage();
+            }
+
+            copyToClipboard(text) {
+                if (navigator.clipboard) {
+                    navigator.clipboard.writeText(text).catch(() => {});
+                } else {
+                    const textarea = document.createElement('textarea');
+                    textarea.value = text;
+                    document.body.appendChild(textarea);
+                    textarea.select();
+                    document.execCommand('copy');
+                    document.body.removeChild(textarea);
+                }
+            }
+        }
+
+        // Initialize app when DOM is loaded
+        document.addEventListener('DOMContentLoaded', () => {
+            new EventPhotoBrander();
+        });
+    </script>
+</body>
+</html>
